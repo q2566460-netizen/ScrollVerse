@@ -23,3 +23,8 @@ __pycache__/
 venv/
 .vscode/
 .idea/
+# Local CLI run artifacts
+/jobs/
+/runs/
+*.partial.mp4
+*.download

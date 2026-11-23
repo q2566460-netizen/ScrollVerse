@@ -1,3 +1,6 @@
+> **Elin 分支：纯代码命令行入口**
+>
+> 直接运行 `scrollverse_cli.py`，无需网页或浏览器。支持图片拼接、避让切片、Seedance 任务生成与恢复查询、逐帧空间合成和 16:9 MP4 输出。安装与命令见 [CLI_README.md](CLI_README.md)。网页原型已移除，可从 Git 历史找回。下方保留团队原有 Python / Blender 管线说明。
 # Dynamic Ancient Chinese Scroll Generator (动态中国古风长卷生成管线)
 
 本项目旨在构建一个生成动态中国古代风格长卷（如《清明上河图》《千里江山图》风格）的自动化渲染管线与智能体。通过将 **AI 局部微观动态生成（I2V）** 与 **Blender 3D 全局物理卷轴匀速展开** 解耦，实现高分辨率、零拖影、严格匀速展开的古画长卷视频生成。
