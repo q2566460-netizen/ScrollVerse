@@ -177,6 +177,8 @@ def generate(args):
         raise ValueError('该任务已有其他模型的任务记录，请使用原模型或新任务目录')
     state['model'] = args.model
     prompt = args.prompt or '固定镜头，保持工笔古画原构图、人物身份和建筑位置。仅轻微呼吸眨眼，衣袖枝叶微动，原有水面细微涟漪。两侧边缘保持静止。禁止运镜、缩放、切镜、新增人物。'
+    prompts_path = folder / 'video_prompts.json'
+    scene_prompts = json.loads(prompts_path.read_text(encoding='utf-8')) if prompts_path.exists() else {}
     for s in plan['slices']:
         target = folder / s['video']
         if target.exists():
@@ -185,7 +187,7 @@ def generate(args):
         task = state.get(str(s['index']), {})
         if not task:
             data_url = 'data:image/jpeg;base64,'+base64.b64encode((folder/s['image']).read_bytes()).decode()
-            response = api_request(API, key, dict(model=args.model, content=[dict(type='text', text=prompt),
+            response = api_request(API, key, dict(model=args.model, content=[dict(type='text', text=args.prompt or scene_prompts.get(str(s['index']), {}).get('prompt', prompt)),
                 dict(type='image_url', image_url=dict(url=data_url), role='first_frame')], duration=s['duration'],
                 ratio='16:9', resolution='720p', watermark=True))
             task = dict(id=response['id'], status='submitted')
@@ -319,6 +321,8 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     from seedream_images import add_command
     add_command(sub)
+    from llm_director import add_commands
+    add_commands(sub)
     p = sub.add_parser('prepare', help='拼图、避让切片和时长规划')
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--master', help='已有长图路径')
@@ -353,6 +357,7 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
 

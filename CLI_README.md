@@ -1,3 +1,4 @@
+> 如需“只描述主题，让大语言模型编写各段提示词，再自动生图拼接与生成动画”，优先使用 `direct` / `run` 命令，详见 [DIRECTOR_README.md](DIRECTOR_README.md)。下方 `create` 为直接提供生图指令的入口，不调用语言模型。
 # ScrollVerse 命令行程序
 
 无需网页、浏览器或本地网站服务。主要入口为 `scrollverse_cli.py`，既有 step1/2/4/5 Python 与 Blender 管线仍保留。旧网页原型可从 Git 历史找回。
@@ -101,4 +102,5 @@ $env:ARK_API_KEY = "你的火山方舟密钥"
 ```
 
 官方API文档：https://console.volcengine.com/ark/region:cn-beijing/docs/create-video-generation-task-api
+
 
