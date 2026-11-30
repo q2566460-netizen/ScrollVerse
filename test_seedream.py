@@ -28,6 +28,7 @@ class SeedreamTests(unittest.TestCase):
             i=len(calls);calls.append(payload)
             self.assertEqual(key,'test-secret')
             self.assertEqual(payload['size'],'1024x576')
+            self.assertIn(s.SEAM_RULES,payload['prompt'])
             if i:
                 ref=payload['image'].split(',',1)[1]
                 im=cv2.imdecode(np.frombuffer(base64.b64decode(ref),np.uint8),cv2.IMREAD_COLOR)
@@ -73,3 +74,4 @@ class SeedreamTests(unittest.TestCase):
         with self.assertRaises(ValueError):s.image_bytes({'data':[{'url':'http://localhost/pic'}]})
 
 if __name__=='__main__':unittest.main()
+

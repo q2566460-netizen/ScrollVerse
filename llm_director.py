@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import scrollverse_cli as pipeline
 import seedream_images
 
-SYSTEM = '''你是中国古画连续长卷的视觉导演。把用户简短主题扩展为从左向右连续的叙事。
+SYSTEM = '''衔接硬规则：接缝及左右边缘保持正常不透明度、亮度、色彩和纹理密度。禁止用渐淡、淡出、留白、白色竖带、局部雾化或光晕掩盖接缝。\n依靠道路、岸线等静态结构连续连接；自然晨雾和晨暮变化不得集中到拼接处，也不得把活动主体作为边界锚点。\n你是中国古画连续长卷的视觉导演。把用户简短主题扩展为从左向右连续的叙事。
 只输出一个JSON对象，不要Markdown、解释或代码。结构严格如下：
 {"title":"标题","visual_style":"全卷统一的画风、配色、光照、人物和建筑比例",
 "scenes":[{"index":0,"scene":"场景摘要","image_prompt":"当前段详细生图提示词，包含主体、环境和构图",
@@ -137,7 +137,7 @@ def plan_story(args):
     if not args.llm_model:
         raise ValueError('请指定--llm-model或环境变量LLM_MODEL')
     config = dict(theme=args.theme, parts=args.parts, model=args.llm_model, endpoint=endpoint,
-                  max_tokens=args.llm_max_tokens,json_mode=args.llm_json_mode)
+                  max_tokens=args.llm_max_tokens,json_mode=args.llm_json_mode, planning_rules='opaque_v1')
     if api_kind == 'responses':
         config['api'] = 'responses'
     digest = hashlib.sha256(json.dumps(config,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

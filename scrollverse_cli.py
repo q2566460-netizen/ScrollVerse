@@ -309,15 +309,13 @@ def render(args):
                 tile = frame[:, s['pad']:s['pad']+s['content_width']]
                 left, right = round(s['x0']*scale)-cam_px, round(s['x1']*scale)-cam_px
                 tile = cv2.resize(tile, (right-left,720))
-                a, b = max(0,left), min(1280,right)
+                # Cut at recorded core boundaries; keep every visible pixel opaque.
+                # Overlap remains generation context, never an alpha/white transition.
+                a = max(0, left, round(s['core_start']*scale)-cam_px)
+                b = min(1280, right, round(s['core_end']*scale)-cam_px)
                 if a >= b:
                     continue
-                if s['index']:
-                    fade = max(1, round((s['core_start']-s['x0'])*scale))
-                    alpha = np.minimum(1, np.arange(right-left,dtype=np.float32)/fade)[a-left:b-left][None,:,None]
-                    view[:,a:b] = (tile[:,a-left:b-left]*alpha+view[:,a:b]*(1-alpha)).astype(np.uint8)
-                else:
-                    view[:,a:b] = tile[:,a-left:b-left]
+                view[:,a:b] = tile[:,a-left:b-left]
             edge = round(reveal*scale)-cam_px
             view[:,max(0,min(1280,edge)):] = (27,37,48)
             cv2.rectangle(view, (edge-8,0), (edge+8,719), (80,132,175), -1)

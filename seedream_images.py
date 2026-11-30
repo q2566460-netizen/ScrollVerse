@@ -13,6 +13,12 @@ IMAGE_API = 'https://ark.cn-beijing.volces.com/api/v3/images/generations'
 DEFAULT_STYLE = '中国古代工笔山水人物长卷，绢本水墨淡设色，统一笔触、人物比例、视点和光照，无文字无边框。'
 
 
+SEAM_RULES = ('最高优先级的衔接规则：左右边缘和重叠区保持与邻图相同的正常不透明度、亮度、颜色、对比度和纹理密度。'
+              '禁止为接缝添加渐淡、淡出、白色竖带、雾化带、留白带、光晕或虚化遮挡。'
+              '衔接依靠同一道路、岸线、建筑和地形的空间连续，不依靠颜色消退。'
+              '即使故事包含晨雾或晨暮变化，也不能把变化集中成拼接处的竖向白带。')
+
+
 def scene_instructions(prompt, scenes, parts):
     if scenes:
         return scenes
@@ -88,7 +94,7 @@ def create(args):
         raise ValueError('估计长卷超过6500万像素，请减少段数或单图尺寸')
     scenes = scene_instructions(prompt, args.scene, parts)
     config = dict(model=args.image_model, prompt=prompt, scenes=scenes, style=args.style,
-                  width=args.width, height=args.height, overlap=args.overlap)
+                  width=args.width, height=args.height, overlap=args.overlap, seam_policy='opaque_v1')
     digest = hashlib.sha256(json.dumps(config, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     folder = Path(args.out).resolve()
     state_path = folder/'images_state.json'
@@ -129,6 +135,7 @@ def create(args):
                     '仅向右延展剩余空白，保持建筑线条、地面、树枝连续。不要缩放、移动或重画保留区域。')
             else:
                 payload['prompt'] += '\n生成横向长卷开头，右侧留出自然可延展的场景。'
+            payload['prompt'] += '\n'+SEAM_RULES
             if not record:
                 record = dict(index=i, file=name, attempts=0)
                 state['parts'].append(record)
