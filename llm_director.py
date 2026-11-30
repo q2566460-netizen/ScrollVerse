@@ -132,7 +132,13 @@ def plan_story(args):
             payload['response_format']={'type':'json_object'}
         pipeline.save_json(marker,dict(config_hash=digest,config=config,status='requesting'))
         print('[1/4 LLM导演] 调用语言模型拆解主题并生成逐段提示词（消耗LLM额度）',flush=True)
-        response = pipeline.api_request(endpoint,key,payload)
+        try:
+            response = pipeline.api_request(endpoint,key,payload)
+        except pipeline.APIRequestError as exc:
+            if 400 <= exc.status < 500:
+                pipeline.save_json(marker, dict(config_hash=digest, config=config,
+                    status='rejected', http_status=exc.status))
+            raise
         pipeline.save_json(response_file,response)
         result = parse_response(response,args.parts)
     pipeline.save_json(plan_file,result)

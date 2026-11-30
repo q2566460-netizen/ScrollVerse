@@ -6,6 +6,7 @@ import math
 import os
 import time
 import urllib.request
+import urllib.error
 import urllib.parse
 from pathlib import Path
 
@@ -152,11 +153,32 @@ def prepare(args):
     print(f'请检查 {out / "cuts_preview.jpg"}，确认切线避开人物。自动纹理分析不具备人物语义识别。')
 
 
+class APIRequestError(RuntimeError):
+    def __init__(self, status, detail):
+        self.status = status
+        super().__init__(f'HTTP {status}: {detail}')
+
+
 def api_request(url, key, payload=None):
     data = json.dumps(payload).encode() if payload is not None else None
     req = urllib.request.Request(url, data=data, headers={'Authorization': 'Bearer '+key, 'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=120) as response:
-        return json.load(response)
+    try:
+        with urllib.request.urlopen(req, timeout=120) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as exc:
+        body = exc.read(16384).decode('utf-8', errors='replace')
+        try:
+            value = json.loads(body)
+            error = value.get('error', value) if isinstance(value, dict) else value
+            if isinstance(error, dict):
+                detail = str(error.get('code', '')) + ': ' + str(error.get('message', error))
+            else:
+                detail = str(error)
+        except (ValueError, TypeError):
+            detail = body or str(exc.reason)
+        if key:
+            detail = detail.replace(key, '[REDACTED]')
+        raise APIRequestError(exc.code, detail[:4000]) from None
 
 
 def load_plan(folder):
