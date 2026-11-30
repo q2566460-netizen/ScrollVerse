@@ -57,12 +57,30 @@ def validate_plan(value, parts=None):
 
 
 def parse_response(response, parts):
-    choices = response.get('choices') or []
-    if not choices:
-        raise ValueError('LLM接口没有返回choices；请确认兼容Chat Completions协议')
-    if choices[0].get('finish_reason') == 'length':
-        raise ValueError('LLM输出被截断，请提高--llm-max-tokens后使用新目录重试')
-    content = choices[0].get('message',{}).get('content')
+    if response.get('error'):
+        raise ValueError('LLM返回错误：'+str(response['error']))
+    if 'output' in response:
+        if response.get('status') in ('incomplete', 'failed', 'cancelled'):
+            raise ValueError('Responses未完整生成：'+str(response.get('incomplete_details') or response.get('status')))
+        chunks = []
+        for item in response.get('output') or []:
+            if item.get('type') != 'message' or item.get('role', 'assistant') != 'assistant':
+                continue
+            if item.get('status') == 'incomplete':
+                raise ValueError('Responses消息被截断，请提高输出token上限后使用新目录重试')
+            for block in item.get('content') or []:
+                if block.get('type') == 'refusal':
+                    raise ValueError('LLM拒绝生成导演规划')
+                if block.get('type') == 'output_text':
+                    chunks.append(block.get('text',''))
+        content = ''.join(chunks)
+    else:
+        choices = response.get('choices') or []
+        if not choices:
+            raise ValueError('LLM没有返回choices或output，请确认--llm-api与服务商接口协议一致')
+        if choices[0].get('finish_reason') == 'length':
+            raise ValueError('LLM输出被截断，请提高--llm-max-tokens后使用新目录重试')
+        content = choices[0].get('message',{}).get('content')
     if not isinstance(content,str) or len(content)>500000:
         raise ValueError('LLM未返回有效文本content')
     text = content.strip()
@@ -76,14 +94,34 @@ def parse_response(response, parts):
     return validate_plan(result,parts)
 
 
-def chat_endpoint(base):
+def chat_endpoint(base, api="chat"):
     base = base.rstrip('/')
     parsed = urllib.parse.urlsplit(base)
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise ValueError('LLM_BASE_URL不能含凭据、查询参数或片段')
     if not parsed.hostname or (parsed.scheme!='https' and not (parsed.scheme=='http' and parsed.hostname in ['localhost','127.0.0.1','::1'])):
         raise ValueError('LLM_BASE_URL须为HTTPS接口地址，本机测试允许HTTP')
-    return base if base.endswith('/chat/completions') else base+'/chat/completions'
+    route = '/responses' if api == 'responses' else '/chat/completions'
+    other = '/chat/completions' if api == 'responses' else '/responses'
+    if base.endswith(other):
+        raise ValueError('完整接口地址与--llm-api协议不一致')
+    return base if base.endswith(route) else base+route
+
+
+def director_payload(args, api_kind):
+    question = f'主题：{args.theme}\n请生成{args.parts}段连续古画长卷，输出JSON。'
+    if api_kind == 'responses':
+        payload = dict(model=args.llm_model, stream=False, max_output_tokens=args.llm_max_tokens,
+            input=[dict(role=role, content=[dict(type='input_text', text=text)])
+                   for role,text in [('system', SYSTEM), ('user', question)]])
+        if args.llm_json_mode:
+            payload['text'] = {'format':{'type':'json_object'}}
+    else:
+        payload = dict(model=args.llm_model, stream=False, max_tokens=args.llm_max_tokens,
+            messages=[dict(role='system',content=SYSTEM),dict(role='user',content=question)])
+        if args.llm_json_mode:
+            payload['response_format']={'type':'json_object'}
+    return payload
 
 
 def plan_story(args):
@@ -94,11 +132,14 @@ def plan_story(args):
     if not args.theme.strip():
         raise ValueError('主题不能为空')
     folder = Path(args.out).resolve()
-    endpoint = chat_endpoint(args.llm_base_url)
+    api_kind = getattr(args, 'llm_api', 'chat')
+    endpoint = chat_endpoint(args.llm_base_url, api_kind)
     if not args.llm_model:
         raise ValueError('请指定--llm-model或环境变量LLM_MODEL')
     config = dict(theme=args.theme, parts=args.parts, model=args.llm_model, endpoint=endpoint,
                   max_tokens=args.llm_max_tokens,json_mode=args.llm_json_mode)
+    if api_kind == 'responses':
+        config['api'] = 'responses'
     digest = hashlib.sha256(json.dumps(config,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
     marker = folder/'director_request.json'
     response_file = folder/'director_response.json'
@@ -125,11 +166,7 @@ def plan_story(args):
             raise ValueError('请设置LLM_API_KEY，LLM密钥与火山方舟ARK_API_KEY分别配置')
         if old.get('status')=='requesting' and not args.retry_director:
             raise ValueError('上次LLM请求结果未确认；明确接受重复调用时添加--retry-director')
-        payload = dict(model=args.llm_model,messages=[dict(role='system',content=SYSTEM),
-            dict(role='user',content=f'主题：{args.theme}\n请生成{args.parts}段连续古画长卷，输出JSON。')],
-            max_tokens=args.llm_max_tokens,stream=False)
-        if args.llm_json_mode:
-            payload['response_format']={'type':'json_object'}
+        payload = director_payload(args, api_kind)
         pipeline.save_json(marker,dict(config_hash=digest,config=config,status='requesting'))
         print('[1/4 LLM导演] 调用语言模型拆解主题并生成逐段提示词（消耗LLM额度）',flush=True)
         try:
@@ -234,6 +271,7 @@ def add_commands(sub):
         p.add_argument('--parts',type=int,default=4)
         p.add_argument('--llm-base-url',default=os.environ.get('LLM_BASE_URL',''),help='兼容接口基础地址（通常以/v1结尾）或完整/chat/completions地址')
         p.add_argument('--llm-model',default=os.environ.get('LLM_MODEL',''))
+        p.add_argument('--llm-api',choices=['chat','responses'],default=os.environ.get('LLM_API','chat'),help='选择Chat Completions或Responses接口')
         p.add_argument('--llm-max-tokens',type=int,default=6000)
         p.add_argument('--llm-json-mode',action='store_true',help='仅在模型支持JSON mode时添加')
         p.add_argument('--retry-director',action='store_true')

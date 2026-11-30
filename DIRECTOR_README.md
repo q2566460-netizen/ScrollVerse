@@ -14,10 +14,22 @@ $env:LLM_MODEL = "服务商提供的语言模型名称"
 $env:ARK_API_KEY = "火山方舟密钥"
 ```
 
-接口需支持 `POST /chat/completions`、Bearer密钥、`messages`、`max_tokens`、非流式 `choices[0].message.content`。基础地址按服务商文档填写；也支持填写完整的 `/chat/completions` 地址。仅模型支持时才加 `--llm-json-mode`，它会发送 `response_format={"type":"json_object"}`。本程序不自动使用工具调用、Responses协议或供应商私有协议。
+接口需支持 `POST /chat/completions`、Bearer密钥、`messages`、`max_tokens`、非流式 `choices[0].message.content`。基础地址按服务商文档填写；也支持填写完整的 `/chat/completions` 地址。仅模型支持时才加 `--llm-json-mode`，它会发送 `response_format={"type":"json_object"}`。使用 Responses 接口时添加 `--llm-api responses`；该模式发送 input / max_output_tokens，并提取 output 中 message 的 output_text，忽略 reasoning 摘要。程序不启用联网搜索等工具，也不自动适配供应商私有协议。
 
 密钥只由环境变量读取，规划和任务记录均不保存密钥。切勿把本机密钥写入代码或提交到GitHub。
 
+## 已验证连接的火山方舟 DeepSeek Responses 接口
+
+用户已实测该模型的Responses接口返回“连接成功”。程序现支持相同协议，测试导演提示词可运行：
+
+```powershell
+$env:LLM_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
+$env:LLM_MODEL = "deepseek-v4-pro-ga-260813"
+# LLM_API_KEY 由用户在当前终端设置，不写入文件。
+.\.venv\Scripts\python.exe scrollverse_cli.py direct --theme "江南古画长卷，从清晨村落逐渐展开到傍晚的江面与远山" --parts 2 --llm-api responses --out "D:\Codex\ScrollVerse\DeepSeek导演01"
+```
+
+后续run也需添加 `--llm-api responses`，并沿用主题、段数、目录和LLM配置，才能复用规划。Responses被截断、拒绝或没有正式输出时会报错并保存原响应，不把思考摘要当作导演结果。
 ## 演示1：只输入主题，先看LLM规划
 
 ```powershell
@@ -90,3 +102,4 @@ LLM输出并保存 `story_plan.json`：全局画风、各段场景、详细生�
 .\.venv\Scripts\python.exe -m unittest test_cli.py test_seedream.py test_director.py
 .\.venv\Scripts\python.exe integration_test.py
 ```
+
