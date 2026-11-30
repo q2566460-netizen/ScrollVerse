@@ -317,6 +317,8 @@ def render(args):
 def main():
     parser = argparse.ArgumentParser(description='ScrollVerse 无网页命令行长卷管线')
     sub = parser.add_subparsers(dest='command', required=True)
+    from seedream_images import add_command
+    add_command(sub)
     p = sub.add_parser('prepare', help='拼图、避让切片和时长规划')
     source = p.add_mutually_exclusive_group(required=True)
     source.add_argument('--master', help='已有长图路径')
@@ -351,5 +353,6 @@ def main():
 
 if __name__ == '__main__':
     main()
+
 
 
