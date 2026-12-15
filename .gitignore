@@ -1,25 +1,45 @@
-# 忽略生成的图片与中间切片
+# 敏感密钥（严禁上传，仅放行无密钥模板）
+.env
+.env.*
+!.env.example
+
+# Web 服务生成的历史画卷与调试引导图
+outputs/
+debug_guides/
+
+# 命令行生成的图片、中间切片与任务清单
 part_*.png
 master_*.png
 slice_*.png
+_api_test_*.png
 slices_meta.json
+storyboard.json
+video_tasks.json
 
-# 忽略生成的视频文件 (保留 assets/ 目录下的小型演示文件)
+# 生成的视频文件（保留 assets/ 目录下的演示素材）
 *.mp4
 *.avi
 *.mov
-!assets/*
+!assets/
+!assets/**
 
-# 忽略 Blender 自动生成的工程与备份文件
+# Blender 工程与自动备份文件
 *.blend
 *.blend1
 
-# 忽略本地大模型权重与 Python 缓存
+# 本地模型权重、Python 缓存与虚拟环境
 *.pt
 *.onnx
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# 编辑器配置与系统临时文件
 .vscode/
 .idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+original_full_step_agent.py

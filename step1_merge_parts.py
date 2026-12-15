@@ -30,7 +30,7 @@ def merge_relay_outpainted_parts(target_h=1080):
         template = next_part[:, margin : margin + strip_w]
 
         # 在当前长卷右侧 60% 的区域内搜索该模板的位置
-        search_start_x = int(canvas.shape[1] * 0.4)
+        search_start_x = max(0, canvas.shape[1] - next_part.shape[1])
         search_region = canvas[:, search_start_x:]
 
         res = cv2.matchTemplate(search_region, template, cv2.TM_CCOEFF_NORMED)

@@ -1,0 +1,7 @@
+opencv-python>=4.8.0
+numpy>=1.24.0
+imageio>=2.31.0
+imageio-ffmpeg>=0.4.8
+requests>=2.31.0
+fastapi>=0.115.0
+uvicorn>=0.32.0

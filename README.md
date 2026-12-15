@@ -1,4 +1,5 @@
-# Dynamic Ancient Chinese Scroll Generator (动态中国古风长卷生成管线)
+# 卷生万象——中华文化活态长卷生成智能体
+**ScrollVerse: An Intelligent Agent for Generating Living Scrolls of Chinese Culture**
 
 本项目旨在构建一个生成动态中国古代风格长卷（如《清明上河图》《千里江山图》风格）的自动化渲染管线与智能体。通过将 **AI 局部微观动态生成（I2V）** 与 **Blender 3D 全局物理卷轴匀速展开** 解耦，实现高分辨率、零拖影、严格匀速展开的古画长卷视频生成。
 
@@ -36,7 +37,8 @@ blender -b -P step5_blender_scroll.py
 
 ## 开发进度 (Roadmap)
 
-- [x] 超宽长卷无损接力扩图与自适应切片算法
-- [x] 多时长/多帧率视频曲线接缝与双频段无缝拼接
+- [ ] 超宽长卷无损接力扩图与自适应切片算法
+- [ ] 多时长/多帧率视频曲线接缝与双频段无缝拼接
+- [ ] 根据用户提示词生成长卷图片自动化流程的agent
 - [x] Blender Python (`bpy`) 自动化 3D 卷轴建模与线性匀速渲染
-- [ ] **Step 7 (进行中)**：接入 LLM 导演规划与图像/视频生成 API，封装为端到端自动化智能体 (Agent)
+- [x] 接入 LLM 导演规划与图像/视频生成 API，封装为端到端自动化智能体 (Agent)

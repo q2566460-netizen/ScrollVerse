@@ -392,9 +392,9 @@ def main():
     # 4. 导出标准 H.264 视频
     out_path = "stitched_scroll.mp4"
     out_w, out_h = total_w, target_h
-    if out_w > 4096:
-        scale = 4096.0 / out_w
-        out_w = 4096
+    if out_w > 8192:
+        out_h = int(round(out_h * (8192.0 / out_w)))
+        out_w = 8192
         out_h = int(round(out_h * scale))
     out_w = (out_w // 2) * 2
     out_h = (out_h // 2) * 2
